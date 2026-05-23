@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Complaints – SwachhSeva</title>
+  <link rel="stylesheet" href="/public/css/style.css"/>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a class="navbar-brand" href="/dashboard">
+    <div class="logo-icon"><img src="/public/images/logo.png" alt="SwachhSeva Logo"/></div>
+    <div><span>SwachhSeva</span><small>Municipal Complaint System</small></div>
+  </a>
+  <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+  <ul class="navbar-nav" id="navLinks">
+    <li><a href="/dashboard" class="active">📋 My Complaints</a></li>
+    <li><a href="/complaint">📝 New Complaint</a></li>
+    <li><a href="#" id="userNameDisplay">👤 User</a></li>
+    <li><a href="#" class="btn-logout" onclick="logout()">🚪 Logout</a></li>
+  </ul>
+</nav>
+
+<!-- Main Content -->
+<main class="main-content">
+  <div class="page-header">
+    <h1>📋 My Complaints</h1>
+    <p id="welcomeMsg">Track the status of your submitted complaints</p>
+  </div>
+
+  <!-- Filters -->
+  <div class="card" style="margin-bottom:1.5rem;">
+    <div class="filters-bar">
+      <select id="statusFilter" class="form-control">
+        <option value="all">All Statuses</option>
+        <option value="Pending">🕐 Pending</option>
+        <option value="In Progress">🔧 In Progress</option>
+        <option value="Resolved">✅ Resolved</option>
+        <option value="Rejected">❌ Rejected</option>
+      </select>
+      <input type="date" id="startDate" class="form-control" placeholder="From Date"/>
+      <input type="date" id="endDate"   class="form-control" placeholder="To Date"/>
+      <button class="btn btn-primary btn-sm" onclick="loadComplaints(1)">🔍 Filter</button>
+      <button class="btn btn-secondary btn-sm" onclick="resetFilters()">↺ Reset</button>
+      <a href="/complaint" class="btn btn-primary btn-sm" style="margin-left:auto;">+ New Complaint</a>
+    </div>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="stats-grid" id="miniStats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:1.5rem;"></div>
+
+  <!-- Complaints List -->
+  <div id="complaintsContainer">
+    <div class="empty-state"><div class="empty-icon">⏳</div><p>Loading complaints...</p></div>
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination" id="pagination"></div>
+</main>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox">
+  <span class="lightbox-close">✕</span>
+  <img src="" alt="Complaint Image"/>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="/public/js/utils.js"></script>
+<script>
+  if (!requireAuth('user')) throw new Error('Redirect');
+
+  const user = getUser();
+  document.getElementById('userNameDisplay').textContent = '👤 ' + user.name;
+  document.getElementById('welcomeMsg').textContent = `Welcome, ${user.name}! Track your complaint status below.`;
+
+  let currentPage = 1;
+
+  async function loadComplaints(page = 1) {
+    currentPage = page;
+    const status    = document.getElementById('statusFilter').value;
+    const startDate = document.getElementById('startDate').value;
+    const endDate   = document.getElementById('endDate').value;
+
+    let url = `/api/complaints/my?page=${page}&limit=9`;
+    if (status !== 'all') url += `&status=${status}`;
+    if (startDate) url += `&startDate=${startDate}`;
+    if (endDate)   url += `&endDate=${endDate}`;
+
+    const container = document.getElementById('complaintsContainer');
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">⏳</div><p>Loading...</p></div>';
+
+    const data = await apiFetch(url);
+    if (!data || !data.success) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">❌</div><p>Failed to load complaints.</p></div>';
+      return;
+    }
+
+    renderMiniStats(data.complaints);
+    renderComplaints(data.complaints);
+    renderPagination(data.page, data.pages);
+  }
+
+  function renderMiniStats(complaints) {
+    const counts = { Pending: 0, 'In Progress': 0, Resolved: 0, Rejected: 0 };
+    complaints.forEach(c => { if (counts[c.status] !== undefined) counts[c.status]++; });
+    const el = document.getElementById('miniStats');
+    el.innerHTML = `
+      <div class="stat-card total"><div class="stat-icon">📋</div><div><div class="stat-number">${complaints.length}</div><div class="stat-label">Showing</div></div></div>
+      <div class="stat-card pending"><div class="stat-icon">🕐</div><div><div class="stat-number">${counts['Pending']}</div><div class="stat-label">Pending</div></div></div>
+      <div class="stat-card inprogress"><div class="stat-icon">🔧</div><div><div class="stat-number">${counts['In Progress']}</div><div class="stat-label">In Progress</div></div></div>
+      <div class="stat-card resolved"><div class="stat-icon">✅</div><div><div class="stat-number">${counts['Resolved']}</div><div class="stat-label">Resolved</div></div></div>
+    `;
+  }
+
+  function renderComplaints(list) {
+    const container = document.getElementById('complaintsContainer');
+    if (!list.length) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>No complaints found. <a href="/complaint">Submit your first complaint →</a></p></div>';
+      return;
+    }
+    const statusClass = { 'Pending': 'pending', 'In Progress': 'inprogress', 'Resolved': 'resolved', 'Rejected': 'rejected' };
+    container.innerHTML = `<div class="complaints-grid">${list.map(c => `
+      <div class="complaint-card ${statusClass[c.status] || ''}">
+        <div class="complaint-card-header">
+          <span class="complaint-id">🆔 ${c.complaintId}</span>
+          ${statusBadge(c.status)}
+        </div>
+        ${c.image ? `<img class="complaint-img-thumb lightbox-trigger" src="${c.image}" alt="Complaint Image"/>` : ''}
+        <p class="complaint-desc">${c.description}</p>
+        <div class="complaint-meta">
+          <span>📍 ${c.location}</span>
+          ${c.area ? `<span>🏘️ ${c.area}</span>` : ''}
+          <span>🗂️ ${c.category}</span>
+        </div>
+        <div style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--gray-100);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+          <span class="complaint-date">📅 ${formatDate(c.createdAt)}</span>
+          ${c.adminRemarks ? `<span style="font-size:0.75rem;color:var(--gray-500);">💬 ${c.adminRemarks}</span>` : ''}
+        </div>
+      </div>`).join('')}</div>`;
+  }
+
+  function renderPagination(page, pages) {
+    const el = document.getElementById('pagination');
+    if (pages <= 1) { el.innerHTML = ''; return; }
+    let html = `<button class="page-btn" onclick="loadComplaints(${page-1})" ${page===1?'disabled':''}>‹</button>`;
+    for (let i = 1; i <= pages; i++) html += `<button class="page-btn ${i===page?'active':''}" onclick="loadComplaints(${i})">${i}</button>`;
+    html += `<button class="page-btn" onclick="loadComplaints(${page+1})" ${page===pages?'disabled':''}>›</button>`;
+    el.innerHTML = html;
+  }
+
+  function resetFilters() {
+    document.getElementById('statusFilter').value = 'all';
+    document.getElementById('startDate').value = '';
+    document.getElementById('endDate').value = '';
+    loadComplaints(1);
+  }
+
+  loadComplaints(1);
+</script>
+</body>
+</html>

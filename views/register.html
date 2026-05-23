@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register – SwachhSeva</title>
+  <meta name="description" content="Create your SwachhSeva account to report garbage complaints"/>
+  <link rel="stylesheet" href="/public/css/style.css"/>
+</head>
+<body class="auth-page">
+
+<div class="auth-container" style="max-width: 980px;">
+  <!-- Left Side: Banner (Layer 2) -->
+  <div class="auth-banner">
+    <div class="auth-banner-badge">🇮🇳 Swachh Bharat Initiative</div>
+    <div class="auth-banner-content">
+      <h2>SwachhSeva</h2>
+      <p>Empowering citizens to report sanitation issues and build cleaner, smarter, and greener local communities.</p>
+    </div>
+    <div class="auth-banner-footer">
+      SwachhSeva &copy; 2026 • Municipal Garbage Complaint Management
+    </div>
+  </div>
+
+  <!-- Right Side: Form Panel (Layer 1) -->
+  <div class="auth-form-side">
+    <div class="auth-header">
+      <img src="/public/images/logo.png" alt="SwachhSeva Logo" class="auth-logo-img"/>
+      <h1>SwachhSeva</h1>
+      <p>Create your account – It's free!</p>
+    </div>
+    <div class="auth-body">
+      <h2 style="font-size:1.1rem;font-weight:700;margin-bottom:1.5rem;color:var(--gray-800);text-align:center;">Citizen Registration</h2>
+
+    <form id="registerForm" novalidate>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="name">Full Name <span class="required">*</span></label>
+          <input type="text" id="name" class="form-control" placeholder="Your full name" autocomplete="name"/>
+          <div class="form-error" id="nameError">Name must be at least 2 characters.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="phone">Phone Number <span class="required">*</span></label>
+          <input type="tel" id="phone" class="form-control" placeholder="10-digit number" maxlength="10" autocomplete="tel"/>
+          <div class="form-error" id="phoneError">Enter a valid 10-digit number.</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address <span class="required">*</span></label>
+        <input type="email" id="email" class="form-control" placeholder="you@example.com" autocomplete="email"/>
+        <div class="form-error" id="emailError">Please enter a valid email address.</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="ward">Ward Number</label>
+          <input type="text" id="ward" class="form-control" placeholder="e.g. Ward 12"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="area">Area / Locality</label>
+          <input type="text" id="area" class="form-control" placeholder="e.g. Shivaji Nagar"/>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="password">Password <span class="required">*</span></label>
+          <input type="password" id="password" class="form-control" placeholder="Min 6 characters" autocomplete="new-password"/>
+          <div class="form-error" id="passwordError">Password must be at least 6 characters.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="confirmPassword">Confirm Password <span class="required">*</span></label>
+          <input type="password" id="confirmPassword" class="form-control" placeholder="Re-enter password" autocomplete="new-password"/>
+          <div class="form-error" id="confirmError">Passwords do not match.</div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full" id="registerBtn">
+        <span>✅</span> Create Account
+      </button>
+    </form>
+
+    <div class="auth-link">
+      Already have an account? <a href="/login">Sign in here</a>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="/public/js/utils.js"></script>
+<script>
+  const token = localStorage.getItem('token');
+  const user  = JSON.parse(localStorage.getItem('user') || 'null');
+  if (token && user) {
+    window.location.href = user.role === 'admin' ? '/admin' : '/dashboard';
+  }
+
+  document.getElementById('registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fields = {
+      name: document.getElementById('name'),
+      phone: document.getElementById('phone'),
+      email: document.getElementById('email'),
+      password: document.getElementById('password'),
+      confirmPassword: document.getElementById('confirmPassword'),
+    };
+    clearErrors(['nameError','phoneError','emailError','passwordError','confirmError']);
+    Object.values(fields).forEach(f => f.classList.remove('error'));
+
+    let valid = true;
+    if (!fields.name.value.trim() || fields.name.value.trim().length < 2) {
+      showError('nameError'); fields.name.classList.add('error'); valid = false;
+    }
+    if (!/^[0-9]{10}$/.test(fields.phone.value.trim())) {
+      showError('phoneError'); fields.phone.classList.add('error'); valid = false;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(fields.email.value.trim())) {
+      showError('emailError'); fields.email.classList.add('error'); valid = false;
+    }
+    if (fields.password.value.length < 6) {
+      showError('passwordError'); fields.password.classList.add('error'); valid = false;
+    }
+    if (fields.password.value !== fields.confirmPassword.value) {
+      showError('confirmError'); fields.confirmPassword.classList.add('error'); valid = false;
+    }
+    if (!valid) return;
+
+    const btn = document.getElementById('registerBtn');
+    setLoading(btn, true, '✅ Create Account');
+
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: fields.name.value.trim(),
+          email: fields.email.value.trim(),
+          phone: fields.phone.value.trim(),
+          password: fields.password.value,
+          ward: document.getElementById('ward').value.trim(),
+          area: document.getElementById('area').value.trim()
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        showToast(data.message, 'success');
+        setTimeout(() => window.location.href = '/dashboard', 900);
+      } else {
+        showToast(data.message || 'Registration failed.', 'error');
+      }
+    } catch {
+      showToast('Connection error. Is the server running?', 'error');
+    } finally {
+      setLoading(btn, false, '✅ Create Account');
+    }
+  });
+</script>
+</body>
+</html>

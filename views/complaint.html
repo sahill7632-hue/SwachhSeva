@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Submit Complaint – SwachhSeva</title>
+  <link rel="stylesheet" href="/public/css/style.css"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="/dashboard">
+    <div class="logo-icon"><img src="/public/images/logo.png" alt="SwachhSeva Logo"/></div>
+    <div><span>SwachhSeva</span><small>Municipal Complaint System</small></div>
+  </a>
+  <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+  <ul class="navbar-nav" id="navLinks">
+    <li><a href="/dashboard">📋 My Complaints</a></li>
+    <li><a href="/complaint" class="active">📝 New Complaint</a></li>
+    <li><a href="#" id="userNameDisplay">👤 User</a></li>
+    <li><a href="#" class="btn-logout" onclick="logout()">🚪 Logout</a></li>
+  </ul>
+</nav>
+
+<main class="main-content">
+  <div class="page-header">
+    <h1>📝 Submit New Complaint</h1>
+    <p>Report a garbage or sanitation issue in your area</p>
+  </div>
+
+  <div style="max-width:680px;margin:0 auto;">
+    <div class="card">
+      <div class="card-header">
+        <h2>🗑️ Complaint Details</h2>
+        <span style="font-size:0.8rem;color:var(--gray-400);">Fields marked <span style="color:var(--danger);">*</span> are required</span>
+      </div>
+      <div class="card-body">
+        <form id="complaintForm" novalidate enctype="multipart/form-data">
+
+          <div class="form-group">
+            <label class="form-label" for="category">Complaint Category <span class="required">*</span></label>
+            <select id="category" class="form-control">
+              <option value="">-- Select Category --</option>
+              <option value="Garbage Not Collected">🗑️ Garbage Not Collected</option>
+              <option value="Overflowing Dustbin">♻️ Overflowing Dustbin</option>
+              <option value="Illegal Dumping">⚠️ Illegal Dumping</option>
+              <option value="Drainage Issue">🚰 Drainage Issue</option>
+              <option value="Street Cleaning">🧹 Street Cleaning</option>
+              <option value="Other">📌 Other</option>
+            </select>
+            <div class="form-error" id="categoryError">Please select a category.</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="description">Description <span class="required">*</span></label>
+            <textarea id="description" class="form-control" rows="4" placeholder="Describe the issue clearly (at least 10 characters)..." maxlength="500"></textarea>
+            <div class="form-error" id="descError">Description must be at least 10 characters.</div>
+            <div style="font-size:0.75rem;color:var(--gray-400);margin-top:4px;text-align:right;">
+              <span id="descCount">0</span>/500
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="location">Location / Address <span class="required">*</span></label>
+            <input type="text" id="location" class="form-control" placeholder="e.g. Near Bus Stand, MG Road, Ward 5" maxlength="200"/>
+            <div class="form-error" id="locationError">Please provide the location.</div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="area">Area / Locality</label>
+              <input type="text" id="area" class="form-control" placeholder="e.g. Shivaji Nagar"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ward">Ward Number</label>
+              <input type="text" id="ward" class="form-control" placeholder="e.g. Ward 12"/>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="priority">Priority Level</label>
+            <select id="priority" class="form-control">
+              <option value="Low">🟢 Low</option>
+              <option value="Medium" selected>🟡 Medium</option>
+              <option value="High">🔴 High</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Upload Photo (optional, max 5MB)</label>
+            <div class="upload-area" id="uploadArea">
+              <input type="file" id="imageInput" accept="image/jpeg,image/png,image/gif,image/webp"/>
+              <div id="uploadPlaceholder">
+                <div class="upload-icon">📷</div>
+                <div class="upload-text">Click or drag & drop an image here</div>
+                <div class="upload-text" style="margin-top:4px;font-size:0.75rem;">JPEG, PNG, GIF, WEBP accepted</div>
+              </div>
+              <div class="upload-preview" id="uploadPreview">
+                <img id="previewImg" src="" alt="Preview"/>
+                <div style="margin-top:0.5rem;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="clearImage()">✕ Remove Image</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:1rem;margin-top:0.5rem;">
+            <button type="submit" class="btn btn-primary" id="submitBtn" style="flex:1;">
+              🚀 Submit Complaint
+            </button>
+            <a href="/dashboard" class="btn btn-secondary" style="flex:1;text-align:center;">← Back</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Success Card (hidden initially) -->
+    <div class="card" id="successCard" style="display:none;margin-top:1.5rem;border-left:4px solid var(--primary);">
+      <div class="card-body" style="text-align:center;padding:2rem;">
+        <div style="font-size:3rem;margin-bottom:1rem;">✅</div>
+        <h2 style="color:var(--primary);margin-bottom:0.5rem;">Complaint Submitted!</h2>
+        <p style="color:var(--gray-600);margin-bottom:1rem;">Your complaint ID is:</p>
+        <div id="complaintIdDisplay" style="font-size:1.5rem;font-weight:800;font-family:monospace;color:var(--primary);background:var(--primary-bg);padding:0.75rem 1.5rem;border-radius:var(--radius-sm);display:inline-block;margin-bottom:1.5rem;"></div>
+        <br/>
+        <a href="/dashboard" class="btn btn-primary">📋 View My Complaints</a>
+        <button class="btn btn-secondary" onclick="resetForm()" style="margin-left:0.5rem;">+ New Complaint</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="/public/js/utils.js"></script>
+<script>
+  if (!requireAuth('user')) throw new Error('Redirect');
+  const user = getUser();
+  document.getElementById('userNameDisplay').textContent = '👤 ' + user.name;
+
+  // Pre-fill ward/area from user profile
+  if (user.ward) document.getElementById('ward').value = user.ward;
+  if (user.area) document.getElementById('area').value = user.area;
+
+  // Character counter
+  const desc = document.getElementById('description');
+  desc.addEventListener('input', () => {
+    document.getElementById('descCount').textContent = desc.value.length;
+  });
+
+  // Image preview
+  const imageInput = document.getElementById('imageInput');
+  imageInput.addEventListener('change', () => {
+    const file = imageInput.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Image must be less than 5MB.', 'error'); imageInput.value = ''; return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      document.getElementById('previewImg').src = e.target.result;
+      document.getElementById('uploadPlaceholder').style.display = 'none';
+      document.getElementById('uploadPreview').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Drag & drop
+  const uploadArea = document.getElementById('uploadArea');
+  uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+  uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+  uploadArea.addEventListener('drop', (e) => {
+    e.preventDefault(); uploadArea.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) { imageInput.files = e.dataTransfer.files; imageInput.dispatchEvent(new Event('change')); }
+  });
+
+  function clearImage() {
+    imageInput.value = '';
+    document.getElementById('previewImg').src = '';
+    document.getElementById('uploadPlaceholder').style.display = 'block';
+    document.getElementById('uploadPreview').style.display = 'none';
+  }
+
+  // Submit
+  document.getElementById('complaintForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const category    = document.getElementById('category').value;
+    const description = document.getElementById('description').value.trim();
+    const location    = document.getElementById('location').value.trim();
+    clearErrors(['categoryError','descError','locationError']);
+    ['category','description','location'].forEach(id => document.getElementById(id).classList.remove('error'));
+
+    let valid = true;
+    if (!category) { showError('categoryError'); document.getElementById('category').classList.add('error'); valid = false; }
+    if (description.length < 10) { showError('descError'); document.getElementById('description').classList.add('error'); valid = false; }
+    if (!location) { showError('locationError'); document.getElementById('location').classList.add('error'); valid = false; }
+    if (!valid) return;
+
+    const btn = document.getElementById('submitBtn');
+    setLoading(btn, true, '🚀 Submit Complaint');
+
+    try {
+      const formData = new FormData();
+      formData.append('category', category);
+      formData.append('description', description);
+      formData.append('location', location);
+      formData.append('area', document.getElementById('area').value.trim());
+      formData.append('ward', document.getElementById('ward').value.trim());
+      formData.append('priority', document.getElementById('priority').value);
+      if (imageInput.files[0]) formData.append('image', imageInput.files[0]);
+
+      const res = await fetch('/api/complaints', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${getToken()}` },
+        body: formData
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        document.getElementById('complaintForm').style.display = 'none';
+        document.getElementById('complaintIdDisplay').textContent = data.complaint.complaintId;
+        document.getElementById('successCard').style.display = 'block';
+        showToast(data.message, 'success');
+      } else {
+        showToast(data.message || 'Submission failed.', 'error');
+      }
+    } catch {
+      showToast('Connection error. Please try again.', 'error');
+    } finally {
+      setLoading(btn, false, '🚀 Submit Complaint');
+    }
+  });
+
+  function resetForm() {
+    document.getElementById('complaintForm').reset();
+    document.getElementById('complaintForm').style.display = 'block';
+    document.getElementById('successCard').style.display = 'none';
+    clearImage();
+    document.getElementById('descCount').textContent = '0';
+  }
+</script>
+</body>
+</html>
